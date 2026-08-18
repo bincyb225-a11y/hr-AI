@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}AI HR Assistant Chatbot{% endblock %}
+{% block header_title %}AI HR Assistant Chatbot{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 900px; margin: 0 auto;">
+    <div class="chat-window">
+        <div class="chat-header">
+            <div class="brand-icon" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 2px;">AI HR Career Coach</h3>
+                <span style="font-size: 0.78rem; color: var(--success);"><i class="fa-solid fa-circle" style="font-size: 0.6rem;"></i> Active & Ready</span>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatContainer">
+            <div class="chat-bubble ai">
+                Hello {{ user.first_name|default:user.username }}! 👋 I'm your AI HR Assistant. Ask me anything about your application status, resume scoring criteria, interview preparation tips, or career opportunities!
+            </div>
+
+            {% for msg in chat_history %}
+            <div class="chat-bubble {{ msg.sender }}">
+                {{ msg.message }}
+            </div>
+            {% endfor %}
+        </div>
+
+        <form id="chatForm" class="chat-input-area">
+            {% csrf_token %}
+            <input type="text" id="chatInput" class="form-control" placeholder="Ask AI Assistant about applications, resume tips, or interview questions..." autocomplete="off" required>
+            <button type="submit" class="btn btn-primary" style="padding: 0 1.5rem;">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const chatContainer = document.getElementById('chatContainer');
+
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+
+    chatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        // Append User Bubble
+        const userBubble = document.createElement('div');
+        userBubble.className = 'chat-bubble user';
+        userBubble.textContent = message;
+        chatContainer.appendChild(userBubble);
+        chatInput.value = '';
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+        // Append Typing Indicator
+        const typingBubble = document.createElement('div');
+        typingBubble.className = 'chat-bubble ai';
+        typingBubble.id = 'typingBubble';
+        typingBubble.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI is thinking...';
+        chatContainer.appendChild(typingBubble);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+        try {
+            const response = await fetch('/api/chatbot/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({ message: message })
+            });
+
+            const data = await response.json();
+            const indicator = document.getElementById('typingBubble');
+            if (indicator) indicator.remove();
+
+            if (data.ai_reply) {
+                const aiBubble = document.createElement('div');
+                aiBubble.className = 'chat-bubble ai';
+                aiBubble.textContent = data.ai_reply;
+                chatContainer.appendChild(aiBubble);
+            } else {
+                const errBubble = document.createElement('div');
+                errBubble.className = 'chat-bubble ai';
+                errBubble.textContent = "Sorry, I couldn't process your request. Please try again.";
+                chatContainer.appendChild(errBubble);
+            }
+        } catch (err) {
+            const indicator = document.getElementById('typingBubble');
+            if (indicator) indicator.remove();
+            const errBubble = document.createElement('div');
+            errBubble.className = 'chat-bubble ai';
+            errBubble.textContent = "Network error. Please check your connection.";
+            chatContainer.appendChild(errBubble);
+        }
+
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    });
+});
+</script>
+{% endblock %}

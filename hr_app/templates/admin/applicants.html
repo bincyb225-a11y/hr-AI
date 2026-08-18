@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Candidate Management - HR Assistant AI{% endblock %}
+{% block header_title %}Candidate Applications & Profiles{% endblock %}
+
+{% block content %}
+<!-- Search & Filters -->
+<div class="card" style="margin-bottom: 2rem;">
+    <form method="GET" action="{% url 'applicant_list' %}" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <div style="flex: 2; min-width: 240px;">
+            <input type="text" name="q" value="{{ query }}" id="applicantSearch" class="form-control" placeholder="Search by candidate name, email, phone, or skill tags..." onkeyup="filterTable('applicantSearch', 'applicantTable')">
+        </div>
+        <div style="flex: 1; min-width: 180px;">
+            <select name="job_id" class="form-control" onchange="this.form.submit()">
+                <option value="">All Jobs</option>
+                {% for j in jobs %}
+                    <option value="{{ j.id }}" {% if job_filter == j.id|stringformat:"i" %}selected{% endif %}>{{ j.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="flex: 1; min-width: 160px;">
+            <select name="status" class="form-control" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="Under Review" {% if status_filter == 'Under Review' %}selected{% endif %}>Under Review</option>
+                <option value="Shortlisted" {% if status_filter == 'Shortlisted' %}selected{% endif %}>Shortlisted</option>
+                <option value="Selected" {% if status_filter == 'Selected' %}selected{% endif %}>Selected</option>
+                <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+    </form>
+</div>
+
+<!-- Candidate List Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-users"></i> Applicant Registry</h3>
+        <div>
+            <a href="{% url 'export_rankings_csv' %}" class="btn btn-sm btn-secondary"><i class="fa-solid fa-file-excel"></i> Export to CSV</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="custom-table" id="applicantTable">
+            <thead>
+                <tr>
+                    <th>Candidate Name</th>
+                    <th>Email & Phone</th>
+                    <th>Job Position</th>
+                    <th>Skills / Qualifications</th>
+                    <th>AI Match Score</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td>
+                        <strong style="color: #fff; font-size: 0.98rem;">{{ app.applicant.get_full_name|default:app.applicant.username }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Applied {{ app.applied_at|date:"M d, Y" }}</span>
+                    </td>
+                    <td>
+                        <span style="color: var(--secondary); font-size: 0.88rem;"><i class="fa-solid fa-envelope" style="margin-right: 4px;"></i> {{ app.applicant.email }}</span><br>
+                        <span style="color: var(--text-secondary); font-size: 0.82rem;"><i class="fa-solid fa-phone" style="margin-right: 4px;"></i> {{ app.applicant.profile.phone|default:"N/A" }}</span>
+                    </td>
+                    <td>{{ app.job.title }}</td>
+                    <td>
+                        <div style="display: flex; gap: 4px; flex-wrap: wrap; max-width: 250px;">
+                            {% for skill in app.applicant.profile.skills_list|slice:":4" %}
+                                <span style="background: rgba(51, 65, 85, 0.7); color: #cbd5e1; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem;">{{ skill }}</span>
+                            {% empty %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">No tags</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if app.ranking %}
+                            <span class="score-pill {% if app.ranking.score >= 80 %}score-high{% elif app.ranking.score >= 60 %}score-med{% else %}score-low{% endif %}">
+                                {{ app.ranking.score }}/100
+                            </span>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8rem;">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ app.status|lower }}">{{ app.status }}</span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 4px;">
+                            <a href="{% url 'applicant_detail' app.id %}" class="btn btn-sm btn-primary" title="View Full Details">
+                                <i class="fa-solid fa-user"></i> View
+                            </a>
+                            <a href="{% url 'offer_letter_page' %}?app_id={{ app.id }}" class="btn btn-sm btn-success" title="Generate Offer Letter">
+                                <i class="fa-solid fa-file-signature"></i> Offer
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                        No applicant records matched your query.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

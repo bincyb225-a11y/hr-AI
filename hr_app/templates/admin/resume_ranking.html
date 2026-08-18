@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Resume Ranking Matrix - HR Assistant AI{% endblock %}
+{% block header_title %}AI Resume Ranking Matrix & Candidate Evaluation{% endblock %}
+
+{% block content %}
+<!-- Job Filter & Export Header -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <form method="GET" style="display: flex; gap: 1rem; align-items: center; flex: 1; max-width: 500px;">
+            <select name="job_id" class="form-control" onchange="this.form.submit()">
+                <option value="">All Job Positions</option>
+                {% for j in jobs %}
+                    <option value="{{ j.id }}" {% if selected_job_id == j.id|stringformat:"i" %}selected{% endif %}>{{ j.title }} ({{ j.department }})</option>
+                {% endfor %}
+            </select>
+        </form>
+        <div>
+            <a href="{% url 'export_rankings_csv' %}" class="btn btn-success"><i class="fa-solid fa-file-excel"></i> Export Rankings to CSV / Excel</a>
+            <button onclick="window.print()" class="btn btn-secondary"><i class="fa-solid fa-print"></i> Print Matrix</button>
+        </div>
+    </div>
+</div>
+
+<!-- Highlight Top Candidate Banner -->
+{% if top_candidate %}
+<div class="top-candidate-banner">
+    <div class="winner-crown">
+        <i class="fa-solid fa-crown"></i> #1 Ranked Top Candidate
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
+        <div>
+            <span style="font-size: 0.85rem; color: var(--secondary); text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">Top Candidate Match</span>
+            <h2 style="font-size: 2rem; color: #fff; margin: 4px 0;">
+                {{ top_candidate.application.applicant.get_full_name|default:top_candidate.application.applicant.username }}
+            </h2>
+            <p style="color: var(--text-primary); font-size: 0.95rem; margin-bottom: 1rem;">
+                Applied for <strong>{{ top_candidate.application.job.title }}</strong> &bull; 
+                Email: {{ top_candidate.application.applicant.email }} &bull; 
+                Phone: {{ top_candidate.application.applicant.profile.phone|default:"N/A" }}
+            </p>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                {% for skill in top_candidate.matching_skills_list %}
+                    <span style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; padding: 4px 12px; border-radius: 50px; font-size: 0.8rem; font-weight: 600;">
+                        <i class="fa-solid fa-check"></i> {{ skill }}
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+        <div style="text-align: center; background: rgba(15, 23, 42, 0.7); padding: 1.25rem 2rem; border-radius: var(--radius-xl); border: 2px solid var(--primary);">
+            <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">AI Ranking Score</span>
+            <div style="font-size: 3.5rem; font-weight: 800; color: #34d399; line-height: 1;">
+                {{ top_candidate.score }}<span style="font-size: 1.2rem; color: var(--text-muted);">/100</span>
+            </div>
+            <a href="{% url 'applicant_detail' top_candidate.application.id %}" class="btn btn-sm btn-primary" style="margin-top: 10px;">
+                View Candidate <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Full Ranked Candidates Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-list-ol"></i> Candidate Rankings (Sorted Highest to Lowest)</h3>
+    </div>
+
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">Rank</th>
+                    <th>Candidate Name</th>
+                    <th>Resume Match Score</th>
+                    <th>Email Address</th>
+                    <th>Phone Number</th>
+                    <th>Extracted Skills</th>
+                    <th>Experience</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rankings %}
+                <tr style="{% if forloop.first %}background: rgba(79, 70, 229, 0.1);{% endif %}">
+                    <td style="font-weight: 800; font-size: 1.1rem; color: {% if forloop.first %}#f59e0b{% else %}var(--text-muted){% endif %};">
+                        {% if forloop.first %}<i class="fa-solid fa-trophy" style="color: #f59e0b;"></i> #1{% else %}#{{ forloop.counter }}{% endif %}
+                    </td>
+                    <td>
+                        <strong style="color: #fff; font-size: 0.95rem;">{{ r.application.applicant.get_full_name|default:r.application.applicant.username }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Position: {{ r.application.job.title }}</span>
+                    </td>
+                    <td>
+                        <span class="score-pill {% if r.score >= 80 %}score-high{% elif r.score >= 60 %}score-med{% else %}score-low{% endif %}">
+                            {{ r.score }}/100
+                        </span>
+                    </td>
+                    <td style="font-size: 0.85rem; color: var(--secondary);">
+                        {{ r.application.applicant.email }}
+                    </td>
+                    <td style="font-size: 0.85rem;">
+                        {{ r.application.applicant.profile.phone|default:"N/A" }}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 4px; flex-wrap: wrap; max-width: 220px;">
+                            {% for skill in r.matching_skills_list|slice:":3" %}
+                                <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem;">{{ skill }}</span>
+                            {% empty %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">None</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td style="font-weight: 600;">
+                        {{ r.application.resume.extracted_experience_years|default:r.application.applicant.profile.experience_years }} yrs
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ r.application.status|lower }}">{{ r.application.status }}</span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 4px;">
+                            <a href="{% url 'applicant_detail' r.application.id %}" class="btn btn-sm btn-primary" title="View Profile">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                            <a href="{% url 'offer_letter_page' %}?app_id={{ r.application.id }}" class="btn btn-sm btn-success" title="Generate Offer">
+                                <i class="fa-solid fa-file-signature"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                        No resume rankings found for this job position yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - HR Assistant AI{% endblock %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 3rem auto;">
+    <div class="card" style="padding: 2.5rem;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div class="brand-icon" style="margin: 0 auto 1rem auto; width: 56px; height: 56px; font-size: 1.6rem;">
+                <i class="fa-solid fa-user-plus"></i>
+            </div>
+            <h2 style="font-size: 1.6rem;">Create Applicant Account</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">Join HR Assistant AI to explore career opportunities and get AI coaching.</p>
+        </div>
+
+        <form method="POST" action="{% url 'register' %}">
+            {% csrf_token %}
+            
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    <input type="text" name="first_name" class="form-control" placeholder="John">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    <input type="text" name="last_name" class="form-control" placeholder="Doe">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><i class="fa-solid fa-user"></i> Username *</label>
+                <input type="text" name="username" class="form-control" placeholder="johndoe" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><i class="fa-solid fa-envelope"></i> Email Address *</label>
+                <input type="email" name="email" class="form-control" placeholder="john@example.com" required>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-solid fa-phone"></i> Phone Number</label>
+                    <input type="text" name="phone" class="form-control" placeholder="+1 (555) 019-2834">
+                </div>
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-solid fa-clock-rotate-left"></i> Experience (Years)</label>
+                    <input type="number" name="experience_years" class="form-control" placeholder="3" min="0" max="40" value="0">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><i class="fa-solid fa-wand-magic-sparkles"></i> Primary Skills</label>
+                <input type="text" name="skills" class="form-control" placeholder="e.g. Python, Django, JavaScript, SQL">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><i class="fa-solid fa-shield"></i> Account Role</label>
+                <select name="role" class="form-control">
+                    <option value="applicant" selected>Job Applicant</option>
+                    <option value="hr_admin">HR Administrator</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><i class="fa-solid fa-lock"></i> Password *</label>
+                <input type="password" name="password" class="form-control" placeholder="Minimum 4 characters" required minlength="4">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.85rem;">
+                <i class="fa-solid fa-check"></i> Complete Registration
+            </button>
+        </form>
+
+        <div style="margin-top: 1.5rem; text-align: center; font-size: 0.9rem; color: var(--text-secondary);">
+            Already registered? <a href="{% url 'login' %}" style="font-weight: 600;">Sign in here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

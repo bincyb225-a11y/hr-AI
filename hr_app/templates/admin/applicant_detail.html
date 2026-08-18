@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Candidate Details - {{ application.applicant.username }}{% endblock %}
+{% block header_title %}Candidate Profile & Application Review{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <!-- Left Column: Candidate & Resume Profile -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Candidate Profile</h3>
+            <span class="status-badge status-{{ application.status|lower }}">{{ application.status }}</span>
+        </div>
+
+        <div style="margin-bottom: 1.5rem;">
+            <h2 style="font-size: 1.5rem; color: #fff;">{{ application.applicant.get_full_name|default:application.applicant.username }}</h2>
+            <p style="color: var(--secondary); font-size: 0.95rem; margin-top: 2px;">
+                <i class="fa-solid fa-envelope"></i> {{ application.applicant.email }} &bull; 
+                <i class="fa-solid fa-phone"></i> {{ application.applicant.profile.phone|default:"N/A" }}
+            </p>
+        </div>
+
+        <div style="background: rgba(15, 23, 42, 0.6); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 1.5rem;">
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 6px;">Applied Position</div>
+            <h4 style="color: #fff; font-size: 1.1rem;">{{ application.job.title }}</h4>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Department: {{ application.job.department }} &bull; Applied: {{ application.applied_at|date:"M d, Y H:i" }}</p>
+        </div>
+
+        {% if application.resume %}
+        <div style="margin-bottom: 1.5rem;">
+            <h4 style="margin-bottom: 0.5rem; color: #fff;"><i class="fa-solid fa-file-pdf" style="color: var(--danger);"></i> Resume Details</h4>
+            <div style="background: var(--bg-input); padding: 0.75rem 1rem; border-radius: var(--radius-md);">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                    <span style="font-size: 0.9rem;"><i class="fa-solid fa-paperclip"></i> {{ application.resume.file_name }}</span>
+                    {% if has_resume_file %}
+                    <a href="{{ application.resume.file.url }}" target="_blank" class="btn btn-sm btn-primary">
+                        <i class="fa-solid fa-download"></i> Download Resume
+                    </a>
+                    {% else %}
+                    <span style="background: rgba(6,182,212,0.15); color: var(--secondary); border: 1px solid rgba(6,182,212,0.3); padding: 4px 12px; border-radius: 50px; font-size: 0.8rem;">
+                        <i class="fa-solid fa-file-lines"></i> Text Resume (No upload file)
+                    </span>
+                    {% endif %}
+                </div>
+                {% if application.resume.extracted_skills %}
+                <div style="margin-top: 8px; font-size: 0.82rem; color: var(--text-secondary);">
+                    <strong style="color: var(--text-muted);">Extracted Skills:</strong> {{ application.resume.extracted_skills }}
+                </div>
+                {% endif %}
+                {% if application.resume.extracted_experience_years %}
+                <div style="font-size: 0.82rem; color: var(--text-secondary);">
+                    <strong style="color: var(--text-muted);">Experience:</strong> {{ application.resume.extracted_experience_years }} years &bull;
+                    <strong style="color: var(--text-muted);">Education:</strong> {{ application.resume.extracted_education|default:"N/A" }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if application.cover_letter %}
+        <div style="margin-bottom: 1.5rem;">
+            <h4 style="margin-bottom: 0.5rem; color: #fff;"><i class="fa-solid fa-envelope-open-text"></i> Cover Letter</h4>
+            <p style="background: rgba(15, 23, 42, 0.6); padding: 1rem; border-radius: var(--radius-md); font-size: 0.9rem; color: var(--text-primary); white-space: pre-line;">
+                {{ application.cover_letter }}
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- Status Action Form -->
+        <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+            <h4 style="margin-bottom: 0.75rem; color: #fff;">Update Application Status</h4>
+            <form method="POST">
+                {% csrf_token %}
+                <div style="display: flex; gap: 10px;">
+                    <select name="status" class="form-control" style="flex: 1;">
+                        <option value="Pending" {% if application.status == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="Under Review" {% if application.status == 'Under Review' %}selected{% endif %}>Under Review</option>
+                        <option value="Shortlisted" {% if application.status == 'Shortlisted' %}selected{% endif %}>Shortlisted</option>
+                        <option value="Selected" {% if application.status == 'Selected' %}selected{% endif %}>Selected</option>
+                        <option value="Rejected" {% if application.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: AI Analysis Breakdown & Actions -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-brain" style="color: var(--accent);"></i> AI Match Analysis</h3>
+            <a href="{% url 'trigger_ai_ranking' application.id %}" class="btn btn-sm btn-secondary">
+                <i class="fa-solid fa-arrows-rotate"></i> Re-Calculate Score
+            </a>
+        </div>
+
+        {% if application.ranking %}
+        <div style="text-align: center; padding: 1.5rem; background: rgba(15, 23, 42, 0.6); border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1px solid var(--border-color);">
+            <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 4px;">Overall Resume Ranking Score</div>
+            <div style="font-size: 3.5rem; font-weight: 800; line-height: 1; color: {% if application.ranking.score >= 80 %}#34d399{% elif application.ranking.score >= 60 %}#fbbf24{% else %}#f87171{% endif %}; margin-bottom: 6px;">
+                {{ application.ranking.score }}<span style="font-size: 1.5rem; color: var(--text-muted);">/100</span>
+            </div>
+            <div style="font-size: 0.88rem; color: var(--text-secondary); max-width: 90%; margin: 0 auto;">
+                {{ application.ranking.summary_feedback }}
+            </div>
+        </div>
+
+        <div style="margin-bottom: 1.5rem;">
+            <h4 style="margin-bottom: 0.75rem; color: #fff;"><i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Matching Skills</h4>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                {% for skill in application.ranking.matching_skills_list %}
+                    <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 12px; border-radius: 50px; font-size: 0.82rem; font-weight: 600;">
+                        <i class="fa-solid fa-check"></i> {{ skill }}
+                    </span>
+                {% empty %}
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">No exact matching skills found.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="margin-bottom: 1.5rem;">
+            <h4 style="margin-bottom: 0.75rem; color: #fff;"><i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> Missing Skills</h4>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                {% for skill in application.ranking.missing_skills_list %}
+                    <span style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 4px 12px; border-radius: 50px; font-size: 0.82rem; font-weight: 600;">
+                        <i class="fa-solid fa-xmark"></i> {{ skill }}
+                    </span>
+                {% empty %}
+                    <span style="color: #34d399; font-size: 0.85rem;"><i class="fa-solid fa-circle-check"></i> Candidate possesses all required skills!</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- HR Actions Bar -->
+        <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+            <a href="{% url 'interview_generator_page' %}?app_id={{ application.id }}&generate=true" class="btn btn-primary">
+                <i class="fa-solid fa-clipboard-question"></i> Generate AI Interview Questions
+            </a>
+            <a href="{% url 'offer_letter_page' %}?app_id={{ application.id }}" class="btn btn-success">
+                <i class="fa-solid fa-file-signature"></i> Generate Official Offer Letter
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

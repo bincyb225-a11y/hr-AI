@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Selected Candidates - HR Assistant AI{% endblock %}
+{% block header_title %}Selected Candidates Roster{% endblock %}
+
+{% block content %}
+<!-- Search & Filters -->
+<div class="card" style="margin-bottom: 2rem;">
+    <form method="GET" action="{% url 'selected_candidates_list' %}" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <div style="flex: 2; min-width: 240px;">
+            <input type="text" name="q" value="{{ query }}" id="selectedSearch" class="form-control" placeholder="Search selected candidate name, email, phone, or job title..." onkeyup="filterTable('selectedSearch', 'selectedTable')">
+        </div>
+        <div style="flex: 1; min-width: 180px;">
+            <select name="job_id" class="form-control" onchange="this.form.submit()">
+                <option value="">All Jobs</option>
+                {% for j in jobs %}
+                    <option value="{{ j.id }}" {% if job_filter == j.id|stringformat:"i" %}selected{% endif %}>{{ j.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+    </form>
+</div>
+
+<!-- Selected Candidates List Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            <i class="fa-solid fa-user-check" style="color: var(--success);"></i> Hired & Selected Candidates ({{ applications.count }})
+        </h3>
+        <div>
+            <a href="{% url 'offer_letter_page' %}" class="btn btn-sm btn-success"><i class="fa-solid fa-file-signature"></i> Offer Letter Hub</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="custom-table" id="selectedTable">
+            <thead>
+                <tr>
+                    <th>Candidate Name</th>
+                    <th>Email & Phone</th>
+                    <th>Selected Job Position</th>
+                    <th>AI Match Score</th>
+                    <th>Offer Letter Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td>
+                        <strong style="color: #fff; font-size: 0.98rem;">{{ app.applicant.get_full_name|default:app.applicant.username }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Selected {{ app.updated_at|date:"M d, Y" }}</span>
+                    </td>
+                    <td>
+                        <span style="color: var(--secondary); font-size: 0.88rem;"><i class="fa-solid fa-envelope" style="margin-right: 4px;"></i> {{ app.applicant.email }}</span><br>
+                        <span style="color: var(--text-secondary); font-size: 0.82rem;"><i class="fa-solid fa-phone" style="margin-right: 4px;"></i> {{ app.applicant.profile.phone|default:"N/A" }}</span>
+                    </td>
+                    <td>
+                        <strong style="color: #fff;">{{ app.job.title }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">{{ app.job.department }}</span>
+                    </td>
+                    <td>
+                        {% if app.ranking %}
+                            <span class="score-pill score-high">
+                                {{ app.ranking.score }}/100
+                            </span>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8rem;">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if app.offer_letter %}
+                            <span class="status-badge status-selected"><i class="fa-solid fa-circle-check"></i> Offer {{ app.offer_letter.status }}</span>
+                        {% else %}
+                            <span class="status-badge status-pending"><i class="fa-solid fa-clock"></i> Offer Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <a href="{% url 'applicant_detail' app.id %}" class="btn btn-sm btn-primary" title="View Profile">
+                                <i class="fa-solid fa-user"></i> View Profile
+                            </a>
+                            <a href="{% url 'offer_letter_page' %}?app_id={{ app.id }}" class="btn btn-sm btn-success" title="View/Edit Offer Letter">
+                                <i class="fa-solid fa-file-signature"></i> Offer Letter
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                        <i class="fa-solid fa-user-check" style="font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                        <p>No candidates have been selected yet.</p>
+                        <span style="font-size: 0.85rem;">When you update an application status to 'Selected' or issue an Offer Letter, the candidate will appear here.</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

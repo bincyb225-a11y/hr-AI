@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Jobs - HR Assistant AI{% endblock %}
+{% block header_title %}Job Postings Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-briefcase"></i> Active & Past Job Postings</h3>
+        <a href="{% url 'job_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Post New Job Position</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Job Title</th>
+                    <th>Department</th>
+                    <th>Location / Type</th>
+                    <th>Required Experience</th>
+                    <th>Salary Package</th>
+                    <th>Applications</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                <tr>
+                    <td>
+                        <strong style="color: #fff; font-size: 1rem;">{{ job.title }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Posted {{ job.created_at|date:"M d, Y" }}</span>
+                    </td>
+                    <td>{{ job.department }}</td>
+                    <td>{{ job.location }} ({{ job.job_type }})</td>
+                    <td>{{ job.experience_level }}</td>
+                    <td style="color: #34d399; font-weight: 600;">{{ job.salary_range }}</td>
+                    <td>
+                        <span style="font-weight: 700; color: var(--primary);">{{ job.app_count }}</span> Applicants
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ job.status|lower }}">{{ job.status }}</span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <a href="{% url 'job_edit' job.id %}" class="btn btn-sm btn-secondary" title="Edit Job Posting">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </a>
+                            <a href="{% url 'job_delete' job.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this job posting?')" title="Delete Job">
+                                <i class="fa-solid fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                        No job postings created yet. Click "Post New Job Position" to create your first job posting.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

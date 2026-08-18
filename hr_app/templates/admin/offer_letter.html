@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Offer Letter Generator - HR Assistant AI{% endblock %}
+{% block header_title %}AI Offer Letter Generator & Issuer{% endblock %}
+
+{% block content %}
+<!-- Select Candidate Form -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-file-signature" style="color: var(--primary);"></i> Select Candidate for Employment Offer</h3>
+    </div>
+
+    <form method="GET" action="{% url 'offer_letter_page' %}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+        <div style="flex: 2; min-width: 280px;">
+            <label class="form-label">Choose Shortlisted Candidate *</label>
+            <select name="app_id" class="form-control" onchange="this.form.submit()" required>
+                <option value="">-- Choose Candidate --</option>
+                {% for app in all_applications %}
+                    <option value="{{ app.id }}" {% if selected_application and selected_application.id == app.id %}selected{% endif %}>
+                        {{ app.applicant.get_full_name|default:app.applicant.username }} — {{ app.job.title }} (Status: {{ app.status }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-wand-magic-sparkles"></i> Load Candidate Data</button>
+    </form>
+</div>
+
+{% if selected_application %}
+<div class="grid-2">
+    <!-- Offer Form -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-pen-to-square"></i> Offer Terms & Details</h3>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label class="form-label">Candidate Name *</label>
+                <input type="text" name="candidate_name" value="{{ offer_letter.candidate_name|default:selected_application.applicant.get_full_name }}" class="form-control" required>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Candidate Email *</label>
+                    <input type="email" name="candidate_email" value="{{ offer_letter.candidate_email|default:selected_application.applicant.email }}" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Candidate Phone</label>
+                    <input type="text" name="candidate_phone" value="{{ offer_letter.candidate_phone|default:selected_application.applicant.profile.phone }}" class="form-control">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Job Title / Designation *</label>
+                    <input type="text" name="job_title" value="{{ offer_letter.job_title|default:selected_application.job.title }}" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Annual CTC / Salary *</label>
+                    <input type="text" name="annual_ctc" value="{{ offer_letter.annual_ctc|default:selected_application.job.salary_range }}" class="form-control" required>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Target Joining Date *</label>
+                    <input type="date" name="joining_date" value="{{ offer_letter.joining_date|date:'Y-m-d' }}" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Work Location</label>
+                    <input type="text" name="work_location" value="{{ offer_letter.work_location|default:selected_application.job.location }}" class="form-control">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Offer Letter Content Text</label>
+                <textarea name="content" class="form-control" rows="12">{{ offer_letter.content }}</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-success" style="width: 100%; padding: 0.85rem;">
+                <i class="fa-solid fa-check-double"></i> Save Offer Letter & Update Candidate Status to "Selected"
+            </button>
+        </form>
+    </div>
+
+    <!-- Live Document Preview & Actions -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-file-pdf" style="color: var(--danger);"></i> Official Letter Preview</h3>
+            <button onclick="printDocument('documentPreview')" class="btn btn-primary">
+                <i class="fa-solid fa-print"></i> Print / Download PDF
+            </button>
+        </div>
+
+        <div style="margin-bottom: 1rem; padding: 0.75rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-md); font-size: 0.88rem; color: #34d399;">
+            <i class="fa-solid fa-circle-check"></i> Candidate Application Status: <strong>{{ selected_application.status }}</strong> &bull; Resume Score: <strong>{{ selected_application.ranking.score|default:"N/A" }}/100</strong>
+        </div>
+
+        <div id="documentPreview" class="document-preview">
+            <pre>{{ offer_letter.content }}</pre>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

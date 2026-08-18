@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Applicant Dashboard - HR Assistant AI{% endblock %}
+{% block header_title %}Applicant Portal Dashboard{% endblock %}
+
+{% block content %}
+<div class="metrics-grid">
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Total Applications</div>
+            <div class="metric-val">{{ total_applications }}</div>
+        </div>
+        <div class="metric-icon blue"><i class="fa-solid fa-paper-plane"></i></div>
+    </div>
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Shortlisted / Selected</div>
+            <div class="metric-val" style="color: #34d399;">{{ shortlisted_count }}</div>
+        </div>
+        <div class="metric-icon green"><i class="fa-solid fa-circle-check"></i></div>
+    </div>
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Pending Review</div>
+            <div class="metric-val" style="color: #fbbf24;">{{ pending_count }}</div>
+        </div>
+        <div class="metric-icon orange"><i class="fa-solid fa-clock"></i></div>
+    </div>
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">AI Resumes Uploaded</div>
+            <div class="metric-val">{{ resumes.count }}</div>
+        </div>
+        <div class="metric-icon purple"><i class="fa-solid fa-file-pdf"></i></div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <!-- Applications History -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-list-check"></i> My Job Applications</h3>
+            <a href="{% url 'job_list' %}" class="btn btn-sm btn-primary"><i class="fa-solid fa-plus"></i> Apply More</a>
+        </div>
+
+        {% if applications %}
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Job Position</th>
+                        <th>Department</th>
+                        <th>Applied Date</th>
+                        <th>Match Score</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td>
+                            <strong style="color: #fff;">{{ app.job.title }}</strong><br>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">{{ app.job.location }}</span>
+                        </td>
+                        <td>{{ app.job.department }}</td>
+                        <td>{{ app.applied_at|date:"M d, Y" }}</td>
+                        <td>
+                            {% if app.ranking %}
+                                <span class="score-pill {% if app.ranking.score >= 80 %}score-high{% elif app.ranking.score >= 60 %}score-med{% else %}score-low{% endif %}">
+                                    {{ app.ranking.score }}/100
+                                </span>
+                            {% else %}
+                                <span style="color: var(--text-muted);">Calculating...</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ app.status|lower }}">
+                                {{ app.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-secondary);">
+            <i class="fa-solid fa-folder-open" style="font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+            <p>You haven't submitted any job applications yet.</p>
+            <a href="{% url 'job_list' %}" class="btn btn-primary" style="margin-top: 1rem;">Browse Open Jobs</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- AI Career Assistant Banner -->
+    <div class="card" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(79, 70, 229, 0.2));">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-robot"></i> AI HR Career Coach</h3>
+        </div>
+        <div style="padding: 0.5rem 0;">
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.6;">
+                Get real-time answers about your application status, resume score improvements, interview preparation, and job qualifications from our AI HR Assistant.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5rem;">
+                <div style="background: rgba(15, 23, 42, 0.6); padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.88rem;">
+                    <i class="fa-solid fa-lightbulb" style="color: var(--warning); margin-right: 8px;"></i>
+                    "What is the current status of my software engineer application?"
+                </div>
+                <div style="background: rgba(15, 23, 42, 0.6); padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.88rem;">
+                    <i class="fa-solid fa-lightbulb" style="color: var(--secondary); margin-right: 8px;"></i>
+                    "How can I improve my resume match score for senior roles?"
+                </div>
+            </div>
+            <a href="{% url 'applicant_chatbot' %}" class="btn btn-primary" style="width: 100%;">
+                <i class="fa-solid fa-comments"></i> Start AI Chatbot Session
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

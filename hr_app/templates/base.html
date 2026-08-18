@@ -1,0 +1,125 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HR Assistant AI{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        {% if user.is_authenticated %}
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-header">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>HR Assistant</h2>
+                    <span>AI Intelligence</span>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                {% if user.profile.role == 'hr_admin' or user.is_superuser %}
+                <span class="nav-label">HR Management</span>
+                <li class="nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                    <a href="{% url 'admin_dashboard' %}"><i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'resume_ranking_page' %}active{% endif %}">
+                    <a href="{% url 'resume_ranking_page' %}"><i class="fa-solid fa-ranking-star"></i> <span>AI Resume Ranking</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'applicant_list' %}active{% endif %}">
+                    <a href="{% url 'applicant_list' %}"><i class="fa-solid fa-users"></i> <span>Candidates</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'selected_candidates_list' %}active{% endif %}">
+                    <a href="{% url 'selected_candidates_list' %}"><i class="fa-solid fa-user-check"></i> <span>Selected Candidates</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'job_manage' or request.resolver_match.url_name == 'job_create' or request.resolver_match.url_name == 'job_edit' %}active{% endif %}">
+                    <a href="{% url 'job_manage' %}"><i class="fa-solid fa-briefcase"></i> <span>Job Postings</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'interview_generator_page' %}active{% endif %}">
+                    <a href="{% url 'interview_generator_page' %}"><i class="fa-solid fa-clipboard-question"></i> <span>AI Question Gen</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'offer_letter_page' %}active{% endif %}">
+                    <a href="{% url 'offer_letter_page' %}"><i class="fa-solid fa-file-signature"></i> <span>Offer Letter AI</span></a>
+                </li>
+                {% else %}
+                <span class="nav-label">Applicant Portal</span>
+                <li class="nav-item {% if request.resolver_match.url_name == 'applicant_dashboard' %}active{% endif %}">
+                    <a href="{% url 'applicant_dashboard' %}"><i class="fa-solid fa-gauge-high"></i> <span>My Dashboard</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'job_list' or request.resolver_match.url_name == 'job_detail' %}active{% endif %}">
+                    <a href="{% url 'job_list' %}"><i class="fa-solid fa-magnifying-glass"></i> <span>Browse Jobs</span></a>
+                </li>
+                <li class="nav-item {% if request.resolver_match.url_name == 'applicant_chatbot' %}active{% endif %}">
+                    <a href="{% url 'applicant_chatbot' %}"><i class="fa-solid fa-robot"></i> <span>AI HR Chatbot</span></a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="sidebar-user">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        {{ user.first_name|default:user.username|slice:":1"|upper }}
+                    </div>
+                    <div class="user-details">
+                        <h4>{{ user.get_full_name|default:user.username }}</h4>
+                        <span>{% if user.profile.role == 'hr_admin' %}HR Administrator{% else %}Job Applicant{% endif %}</span>
+                    </div>
+                </div>
+                <a href="{% url 'logout' %}" class="btn-logout" title="Logout">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </a>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- Main Wrapper -->
+        <div class="main-wrapper {% if not user.is_authenticated %}full-width{% endif %}" style="{% if not user.is_authenticated %}margin-left: 0;{% endif %}">
+            {% if user.is_authenticated %}
+            <nav class="navbar">
+                <div class="page-title">
+                    <h1>{% block header_title %}HR Assistant AI Portal{% endblock %}</h1>
+                </div>
+                <div class="navbar-actions">
+                    <span class="role-badge {{ user.profile.role }}">
+                        <i class="fa-solid {% if user.profile.role == 'hr_admin' %}fa-user-shield{% else %}fa-user-tie{% endif %}"></i>
+                        {{ user.profile.get_role_display }}
+                    </span>
+                </div>
+            </nav>
+            {% endif %}
+
+            <main class="content-body">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">
+                            <span><i class="fa-solid fa-circle-info"></i> {{ message }}</span>
+                            <button onclick="this.parentElement.remove()" style="background:none;border:none;color:inherit;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

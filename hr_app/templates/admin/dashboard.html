@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}HR Admin Dashboard - HR Assistant AI{% endblock %}
+{% block header_title %}Recruitment Analytics & Control Dashboard{% endblock %}
+
+{% block content %}
+<!-- Metric Stat Cards -->
+<div class="metrics-grid">
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Total Applicants</div>
+            <div class="metric-val">{{ total_applicants }}</div>
+        </div>
+        <div class="metric-icon purple"><i class="fa-solid fa-users"></i></div>
+    </div>
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Active Job Postings</div>
+            <div class="metric-val">{{ active_jobs }} / {{ total_jobs }}</div>
+        </div>
+        <div class="metric-icon blue"><i class="fa-solid fa-briefcase"></i></div>
+    </div>
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Selected Candidates</div>
+            <div class="metric-val" style="color: #34d399;">{{ selected_candidates }}</div>
+        </div>
+        <div class="metric-icon green"><i class="fa-solid fa-user-check"></i></div>
+    </div>
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Pending Review</div>
+            <div class="metric-val" style="color: #fbbf24;">{{ pending_applications }}</div>
+        </div>
+        <div class="metric-icon orange"><i class="fa-solid fa-clock"></i></div>
+    </div>
+    <div class="metric-card">
+        <div>
+            <div class="metric-lbl">Avg Resume Score</div>
+            <div class="metric-val" style="color: var(--secondary);">{{ avg_score }}</div>
+        </div>
+        <div class="metric-icon cyan"><i class="fa-solid fa-ranking-star"></i></div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <!-- Score Distribution Chart -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-chart-pie"></i> AI Resume Score Distribution</h3>
+        </div>
+        <div style="max-width: 320px; margin: 0 auto;">
+            <canvas id="scoreDistributionChart" data-high="{{ high_match }}" data-med="{{ med_match }}" data-low="{{ low_match }}"></canvas>
+        </div>
+    </div>
+
+    <!-- Application Pipeline Chart -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fa-solid fa-chart-column"></i> Application Pipeline Status</h3>
+        </div>
+        <div>
+            <canvas id="pipelineChart" data-pending="{{ pending_applications }}" data-review="0" data-shortlisted="0" data-selected="{{ selected_candidates }}" data-rejected="0"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Candidate Applications Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-user-clock"></i> Recent Candidate Applications</h3>
+        <div>
+            <a href="{% url 'resume_ranking_page' %}" class="btn btn-sm btn-primary"><i class="fa-solid fa-ranking-star"></i> View All Rankings</a>
+            <a href="{% url 'applicant_list' %}" class="btn btn-sm btn-secondary"><i class="fa-solid fa-list"></i> All Candidates</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Candidate</th>
+                    <th>Contact Info</th>
+                    <th>Applied Job</th>
+                    <th>Resume Match Score</th>
+                    <th>Application Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in recent_applications %}
+                <tr>
+                    <td>
+                        <strong style="color: #fff;">{{ app.applicant.get_full_name|default:app.applicant.username }}</strong><br>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Applied {{ app.applied_at|date:"M d, Y" }}</span>
+                    </td>
+                    <td>
+                        <span style="font-size: 0.85rem;">{{ app.applicant.email }}</span><br>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">{{ app.applicant.profile.phone|default:"N/A" }}</span>
+                    </td>
+                    <td>{{ app.job.title }}</td>
+                    <td>
+                        {% if app.ranking %}
+                            <span class="score-pill {% if app.ranking.score >= 80 %}score-high{% elif app.ranking.score >= 60 %}score-med{% else %}score-low{% endif %}">
+                                {{ app.ranking.score }}/100
+                            </span>
+                        {% else %}
+                            <span style="color: var(--text-muted);">Not Ranked</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ app.status|lower }}">{{ app.status }}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'applicant_detail' app.id %}" class="btn btn-sm btn-secondary" title="View Candidate Profile">
+                            <i class="fa-solid fa-eye"></i> Profile
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">No applications received yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

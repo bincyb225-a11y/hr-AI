@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Jobs - HR Assistant AI{% endblock %}
+{% block header_title %}Available Job Opportunities{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Controls -->
+<div class="card" style="margin-bottom: 2rem;">
+    <form method="GET" action="{% url 'job_list' %}" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <div style="flex: 2; min-width: 240px;">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by job title, skills, keywords...">
+        </div>
+        <div style="flex: 1; min-width: 180px;">
+            <select name="dept" class="form-control">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                    <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="flex: 1; min-width: 160px;">
+            <select name="job_type" class="form-control">
+                <option value="">All Job Types</option>
+                <option value="Full-time" {% if selected_type == 'Full-time' %}selected{% endif %}>Full-time</option>
+                <option value="Part-time" {% if selected_type == 'Part-time' %}selected{% endif %}>Part-time</option>
+                <option value="Contract" {% if selected_type == 'Contract' %}selected{% endif %}>Contract</option>
+                <option value="Remote" {% if selected_type == 'Remote' %}selected{% endif %}>Remote</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+    </form>
+</div>
+
+<!-- Job Cards Grid -->
+<div class="grid-2">
+    {% for job in jobs %}
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.2rem; color: #fff;">{{ job.title }}</h3>
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                    <i class="fa-solid fa-building" style="margin-right: 4px;"></i> {{ job.department }} &bull; 
+                    <i class="fa-solid fa-location-dot" style="margin-right: 4px;"></i> {{ job.location }}
+                </span>
+            </div>
+            <span class="status-badge status-active">{{ job.job_type }}</span>
+        </div>
+
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+            {{ job.description }}
+        </p>
+
+        <div style="margin-bottom: 1.25rem;">
+            <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Required Skills</div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                {% for skill in job.skills_list %}
+                    <span style="background: rgba(79, 70, 229, 0.15); color: #a5b4fc; border: 1px solid rgba(79, 70, 229, 0.3); padding: 2px 10px; border-radius: 50px; font-size: 0.78rem;">
+                        {{ skill }}
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+            <div>
+                <span style="font-size: 0.95rem; font-weight: 700; color: #34d399;">{{ job.salary_range }}</span><br>
+                <span style="font-size: 0.78rem; color: var(--text-muted);">Exp: {{ job.experience_level }}</span>
+            </div>
+
+            {% if job.id in applied_job_ids %}
+                <span class="status-badge status-selected"><i class="fa-solid fa-check-double"></i> Applied</span>
+            {% else %}
+                <a href="{% url 'job_detail' job.id %}" class="btn btn-sm btn-primary">
+                    View & Apply <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 3rem;">
+        <i class="fa-solid fa-briefcase" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+        <h3>No Open Jobs Found</h3>
+        <p style="color: var(--text-secondary);">Try clearing your search query or filters.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
